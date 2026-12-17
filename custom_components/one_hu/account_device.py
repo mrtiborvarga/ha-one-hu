@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.util import slugify
 
@@ -72,8 +75,43 @@ def subscription_device_info(
         name=f"One Hungary {msisdn}",
         manufacturer="One Hungary",
         model="Mobile subscription",
-        via_device=account_identifier(coordinator),
     )
+
+
+def async_register_devices(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    coordinator: OneDataUpdateCoordinator,
+) -> None:
+    """Create the account device and link subscription devices to it.
+
+    ``via_device`` (identifier tuple) is deprecated; the parent has to be
+    referenced by its device registry id (``via_device_id``) instead, so the
+    account device must exist before the subscription devices are created.
+    """
+    registry = dr.async_get(hass)
+
+    account = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={account_identifier(coordinator)},
+        name=account_device_name(coordinator),
+        manufacturer="One Hungary",
+        model="One Hungary account",
+        configuration_url="https://www.one.hu",
+    )
+
+    msisdns = set(coordinator.data.get("service_by_msisdn", {})) | set(
+        coordinator.data.get("usage_by_msisdn", {})
+    )
+    for msisdn in msisdns:
+        registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(DOMAIN, msisdn)},
+            name=f"One Hungary {msisdn}",
+            manufacturer="One Hungary",
+            model="Mobile subscription",
+            via_device_id=account.id,
+        )
 
 
 def account_entity_id(

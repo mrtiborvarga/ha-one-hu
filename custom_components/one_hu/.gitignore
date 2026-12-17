@@ -18,3 +18,4 @@ one-browser-profile/
 one_storage_state.json
 *.png
 auth-page.html
+cookie*.json

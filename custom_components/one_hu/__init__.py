@@ -7,6 +7,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
+from .account_device import async_register_devices
 from .api import OneApiClient
 from .auth import CookieFileAuthProvider, CookieHeaderAuthProvider
 from .const import (
@@ -63,6 +64,8 @@ async def async_setup_entry(
 
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = coordinator
+
+    async_register_devices(hass, entry, coordinator)
 
     await hass.config_entries.async_forward_entry_setups(
         entry,
